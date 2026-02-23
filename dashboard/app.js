@@ -6,6 +6,67 @@
 const API = 'http://localhost:8000';
 
 /* ──────────────────────────────────────────
+   ALERT SYSTEM — 3 Levels
+   safe   : prob < 0.33   🟢
+   watch  : prob 0.33–0.66 🟡
+   danger : prob > 0.66   🔴
+────────────────────────────────────────── */
+let _lastAlertLevel = 'idle';
+
+function getAlertLevel(prob) {
+  if (prob < 0.33) return 'safe';
+  if (prob < 0.66) return 'watch';
+  return 'danger';
+}
+
+const ALERT_CONFIG = {
+  safe: { icon: '🟢', label: 'SAFE', message: 'No cloudburst threat detected — conditions are stable' },
+  watch: { icon: '🟡', label: 'WATCH', message: 'Elevated risk — monitor conditions closely' },
+  danger: { icon: '🔴', label: 'DANGER', message: '⚠️ HIGH CLOUDBURST RISK — immediate attention required!' },
+};
+
+function updateAlertBanner(prob) {
+  const level = getAlertLevel(prob);
+  const cfg = ALERT_CONFIG[level];
+  const banner = document.getElementById('alertBanner');
+
+  // Update data-level (drives all CSS transitions)
+  banner.setAttribute('data-level', level);
+
+  document.getElementById('alertLevelText').textContent = cfg.label;
+  document.getElementById('alertMessage').textContent = cfg.message;
+  document.getElementById('alertProb').textContent = `${(prob * 100).toFixed(1)}%`;
+
+  // Fire popup only when alert level changes
+  if (level !== _lastAlertLevel) {
+    showAlertPopup(level, prob, cfg);
+    _lastAlertLevel = level;
+  }
+}
+
+function showAlertPopup(level, prob, cfg) {
+  // Remove any existing popup
+  document.querySelectorAll('.alert-popup').forEach(el => el.remove());
+
+  const popup = document.createElement('div');
+  popup.className = `alert-popup ${level}`;
+  popup.innerHTML = `
+    <div class="popup-icon">${cfg.icon}</div>
+    <div class="popup-body">
+      <div class="popup-title">Alert Level: ${cfg.label}</div>
+      <div class="popup-sub">
+        Risk probability: <strong>${(prob * 100).toFixed(1)}%</strong><br/>
+        ${cfg.message}
+      </div>
+    </div>`;
+  document.body.appendChild(popup);
+
+  // Auto-dismiss after 5 seconds (danger stays 8s)
+  setTimeout(() => popup.remove(), level === 'danger' ? 8000 : 5000);
+}
+
+
+/* ──────────────────────────────────────────
    HELPERS
 ────────────────────────────────────────── */
 function toast(msg, type = 'info') {
@@ -45,16 +106,16 @@ setInterval(updateClock, 1000);
    SERVER STATUS CHECK
 ────────────────────────────────────────── */
 async function checkStatus() {
-  const dot   = document.getElementById('statusDot');
+  const dot = document.getElementById('statusDot');
   const label = document.getElementById('statusLabel');
   try {
     const r = await fetch(`${API}/status`, { method: 'GET' });
     if (r.ok) {
-      dot.className   = 'status-dot online';
+      dot.className = 'status-dot online';
       label.textContent = 'Server Online';
     } else { throw new Error(); }
   } catch {
-    dot.className   = 'status-dot offline';
+    dot.className = 'status-dot offline';
     label.textContent = 'Server Offline';
   }
 }
@@ -68,17 +129,17 @@ setInterval(checkStatus, 30000);
 const ARC_LEN = 267;
 
 function setGauge(prob) {
-  const pct      = Math.max(0, Math.min(1, prob));
-  const offset   = ARC_LEN - pct * ARC_LEN;
-  const degrees  = -90 + pct * 180;  // -90° → +90°
+  const pct = Math.max(0, Math.min(1, prob));
+  const offset = ARC_LEN - pct * ARC_LEN;
+  const degrees = -90 + pct * 180;  // -90° → +90°
 
-  const arc    = document.getElementById('gaugeArc');
+  const arc = document.getElementById('gaugeArc');
   const needle = document.getElementById('gaugeNeedle');
-  const val    = document.getElementById('gaugeValue');
+  const val = document.getElementById('gaugeValue');
 
-  if (arc)    arc.style.strokeDashoffset = offset;
-  if (needle) needle.style.transform     = `rotate(${degrees}deg)`;
-  if (val)    val.textContent            = `${(pct * 100).toFixed(1)}%`;
+  if (arc) arc.style.strokeDashoffset = offset;
+  if (needle) needle.style.transform = `rotate(${degrees}deg)`;
+  if (val) val.textContent = `${(pct * 100).toFixed(1)}%`;
 
   // Color the arc
   if (pct >= 0.5) {
@@ -94,11 +155,11 @@ function setResultBadge(risk) {
   const el = document.getElementById('resultBadge');
   if (!el) return;
   if (risk) {
-    el.className  = 'result-badge risk';
-    el.innerHTML  = '⚠️ HIGH RISK OF CLOUDBURST DETECTED';
+    el.className = 'result-badge risk';
+    el.innerHTML = '⚠️ HIGH RISK OF CLOUDBURST DETECTED';
   } else {
-    el.className  = 'result-badge no-risk';
-    el.innerHTML  = '✅ NO CLOUDBURST RISK';
+    el.className = 'result-badge no-risk';
+    el.innerHTML = '✅ NO CLOUDBURST RISK';
   }
 }
 
@@ -124,11 +185,12 @@ async function runLivePrediction() {
     // Animate gauge
     setGauge(prob);
     setResultBadge(prob >= 0.5);
+    updateAlertBanner(prob);
 
     // Fill meteo cards
-    document.getElementById('liveTemp').textContent    = data.temp_2m_kelvin   ? data.temp_2m_kelvin.toFixed(2) : '—';
-    document.getElementById('livePrecip').textContent  = data.precip_meters    ? data.precip_meters.toFixed(5)  : '—';
-    document.getElementById('liveTime').textContent    = fmtTime(new Date());
+    document.getElementById('liveTemp').textContent = data.temp_2m_kelvin != null ? data.temp_2m_kelvin.toFixed(2) : '—';
+    document.getElementById('livePrecip').textContent = data.precip_meters != null ? data.precip_meters.toFixed(5) : '—';
+    document.getElementById('liveTime').textContent = fmtTime(new Date());
 
     toast(`Live prediction: ${(prob * 100).toFixed(1)}% risk`, prob >= 0.5 ? 'error' : 'success');
 
@@ -149,7 +211,7 @@ async function runLivePrediction() {
 function syncSlider(type, val) {
   if (type === 'temp') {
     const v = Math.max(250, Math.min(330, +val));
-    document.getElementById('tempSlider').value  = v;
+    document.getElementById('tempSlider').value = v;
     document.getElementById('tempDisplay').textContent = v.toFixed(1) + ' K';
   } else {
     const v = Math.max(0, Math.min(0.01, +val));
@@ -174,10 +236,10 @@ document.addEventListener('DOMContentLoaded', () => {
 const RING_CIRC = 201; // 2π × 32
 
 function setRing(prob) {
-  const pct    = Math.max(0, Math.min(1, prob));
+  const pct = Math.max(0, Math.min(1, prob));
   const offset = RING_CIRC - pct * RING_CIRC;
   const circle = document.getElementById('ringFill');
-  const label  = document.getElementById('manualProbLabel');
+  const label = document.getElementById('manualProbLabel');
 
   if (circle) {
     circle.style.strokeDashoffset = offset;
@@ -199,7 +261,7 @@ async function runManualPrediction() {
   setLoading('manualLoader', true);
   setError('manualError', '');
 
-  const temp   = parseFloat(document.getElementById('tempSlider').value);
+  const temp = parseFloat(document.getElementById('tempSlider').value);
   const precip = parseFloat(document.getElementById('precipSlider').value);
 
   try {
@@ -220,6 +282,7 @@ async function runManualPrediction() {
     panel.style.display = 'block';
 
     setRing(prob);
+    updateAlertBanner(prob);
 
     const verdict = document.getElementById('manualVerdict');
     verdict.className = `result-verdict ${prob >= 0.5 ? 'verdict-risk' : 'verdict-no-risk'}`;
@@ -271,10 +334,10 @@ function renderChart(records) {
   const ctx = document.getElementById('historyChart').getContext('2d');
 
   const labels = records.map(r => r.timestamp ? r.timestamp.slice(0, 16) : '');
-  const probs  = records.map(r => r.risk_probability ? (r.risk_probability * 100) : 0);
+  const probs = records.map(r => r.risk_probability ? (r.risk_probability * 100) : 0);
 
   if (historyChart) {
-    historyChart.data.labels   = labels;
+    historyChart.data.labels = labels;
     historyChart.data.datasets[0].data = probs;
     historyChart.update('active');
     return;
@@ -291,7 +354,7 @@ function renderChart(records) {
         borderColor: '#4fc3f7',
         backgroundColor: 'rgba(79,195,247,0.08)',
         pointBackgroundColor: probs.map(p => p >= 50 ? '#ff1744' : '#00e676'),
-        pointBorderColor:     probs.map(p => p >= 50 ? '#ff1744' : '#00e676'),
+        pointBorderColor: probs.map(p => p >= 50 ? '#ff1744' : '#00e676'),
         pointRadius: 5,
         pointHoverRadius: 8,
         tension: 0.4,
@@ -318,12 +381,12 @@ function renderChart(records) {
       scales: {
         x: {
           ticks: { color: '#4a6080', maxRotation: 40, font: { size: 10 } },
-          grid:  { color: 'rgba(255,255,255,0.04)' }
+          grid: { color: 'rgba(255,255,255,0.04)' }
         },
         y: {
           min: 0, max: 100,
           ticks: { color: '#4a6080', callback: v => v + '%', font: { size: 10 } },
-          grid:  { color: 'rgba(255,255,255,0.06)' }
+          grid: { color: 'rgba(255,255,255,0.06)' }
         }
       }
     }
@@ -338,13 +401,13 @@ function renderChart(records) {
       ctx.save();
       ctx.setLineDash([6, 4]);
       ctx.strokeStyle = 'rgba(255,171,64,0.45)';
-      ctx.lineWidth   = 1.5;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(chart.chartArea.left,  y50);
+      ctx.moveTo(chart.chartArea.left, y50);
       ctx.lineTo(chart.chartArea.right, y50);
       ctx.stroke();
       ctx.fillStyle = 'rgba(255,171,64,0.7)';
-      ctx.font      = '10px Inter';
+      ctx.font = '10px Inter';
       ctx.fillText('Threshold 50%', chart.chartArea.right - 80, y50 - 5);
       ctx.restore();
     }
@@ -373,6 +436,31 @@ function renderTable(records) {
         <td><span class="verdict-pill ${isRisk ? 'risk' : 'no-risk'}">${isRisk ? '⚠️ RISK' : '✅ NO RISK'}</span></td>
       </tr>`;
   }).join('');
+}
+
+/* ──────────────────────────────────────────
+   CLEAR HISTORY
+────────────────────────────────────────── */
+async function clearHistory() {
+  if (!confirm('Delete all prediction history records? This cannot be undone.')) return;
+
+  const btn = document.getElementById('btnClear');
+  btn.disabled = true;
+  btn.textContent = '⏳ Clearing…';
+
+  try {
+    const r = await fetch(`${API}/history`, { method: 'DELETE' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    renderTable([]);
+    renderChart([]);
+    document.getElementById('recordCount').textContent = '0 records';
+    toast('History cleared ✓', 'success');
+  } catch (e) {
+    toast('Failed to clear history', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🗑️ Clear';
+  }
 }
 
 /* ──────────────────────────────────────────

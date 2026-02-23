@@ -1,15 +1,24 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cloudburst Risk Prediction | AI Dashboard</title>
-  <meta name="description" content="AI-powered cloudburst risk prediction using hybrid CNN+FNN model with satellite imagery and ERA5 meteorological data." />
+  <meta name="description"
+    content="AI-powered cloudburst risk prediction using hybrid CNN+FNN model with satellite imagery and ERA5 meteorological data." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- Leaflet.js for India heatmap -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
   <link rel="stylesheet" href="styles.css" />
 </head>
+
 <body>
 
   <!-- Animated background particles -->
@@ -27,6 +36,27 @@
     </div>
     <div class="nav-time" id="navTime"></div>
   </nav>
+
+  <!-- ═══════════ ALERT BANNER ═══════════ -->
+  <div class="alert-banner" id="alertBanner" data-level="idle">
+    <div class="alert-inner">
+      <div class="alert-left">
+        <div class="alert-level-badge" id="alertLevelBadge">
+          <span class="alert-dot" id="alertDot"></span>
+          <span class="alert-level-text" id="alertLevelText">AWAITING DATA</span>
+        </div>
+        <div class="alert-message" id="alertMessage">Run a live prediction to activate the alert system</div>
+      </div>
+      <div class="alert-right">
+        <div class="alert-thresholds">
+          <span class="thresh-pill green">🟢 SAFE &lt;33%</span>
+          <span class="thresh-pill yellow">🟡 WATCH 33–66%</span>
+          <span class="thresh-pill red">🔴 DANGER &gt;66%</span>
+        </div>
+        <div class="alert-prob" id="alertProb">—</div>
+      </div>
+    </div>
+  </div>
 
   <!-- ═══════════ HERO ═══════════ -->
   <header class="hero">
@@ -76,15 +106,16 @@
             </linearGradient>
           </defs>
           <!-- Track -->
-          <path d="M 15 105 A 85 85 0 0 1 185 105" fill="none" stroke="#1e2a3a" stroke-width="16" stroke-linecap="round" />
+          <path d="M 15 105 A 85 85 0 0 1 185 105" fill="none" stroke="#1e2a3a" stroke-width="16"
+            stroke-linecap="round" />
           <!-- Fill -->
-          <path id="gaugeArc" d="M 15 105 A 85 85 0 0 1 185 105" fill="none" stroke="url(#gaugeGrad)"
-                stroke-width="16" stroke-linecap="round" stroke-dasharray="267" stroke-dashoffset="267"
-                style="transition: stroke-dashoffset 1.4s cubic-bezier(0.34,1.56,0.64,1);" />
+          <path id="gaugeArc" d="M 15 105 A 85 85 0 0 1 185 105" fill="none" stroke="url(#gaugeGrad)" stroke-width="16"
+            stroke-linecap="round" stroke-dasharray="267" stroke-dashoffset="267"
+            style="transition: stroke-dashoffset 1.4s cubic-bezier(0.34,1.56,0.64,1);" />
           <!-- Needle -->
-          <line id="gaugeNeedle" x1="100" y1="105" x2="100" y2="32"
-                stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"
-                style="transform-origin: 100px 105px; transform: rotate(-90deg); transition: transform 1.4s cubic-bezier(0.34,1.56,0.64,1);" />
+          <line id="gaugeNeedle" x1="100" y1="105" x2="100" y2="32" stroke="#ffffff" stroke-width="2.5"
+            stroke-linecap="round"
+            style="transform-origin: 100px 105px; transform: rotate(-90deg); transition: transform 1.4s cubic-bezier(0.34,1.56,0.64,1);" />
           <circle cx="100" cy="105" r="5" fill="#fff" />
           <!-- Labels -->
           <text x="10" y="120" fill="#6b7e9a" font-size="10" font-family="Inter">0%</text>
@@ -137,9 +168,8 @@
           🌡️ Temperature
           <span class="input-unit" id="tempDisplay">289.0 K</span>
         </label>
-        <input type="range" id="tempSlider" class="slider"
-               min="250" max="330" step="0.1" value="289"
-               oninput="document.getElementById('tempDisplay').textContent = (+this.value).toFixed(1)+' K'" />
+        <input type="range" id="tempSlider" class="slider" min="250" max="330" step="0.1" value="289"
+          oninput="document.getElementById('tempDisplay').textContent = (+this.value).toFixed(1)+' K'" />
         <div class="slider-marks"><span>250 K</span><span>290 K</span><span>330 K</span></div>
       </div>
 
@@ -148,9 +178,8 @@
           💧 Precipitation
           <span class="input-unit" id="precipDisplay">0.0010 m</span>
         </label>
-        <input type="range" id="precipSlider" class="slider"
-               min="0" max="0.01" step="0.0001" value="0.001"
-               oninput="document.getElementById('precipDisplay').textContent = (+this.value).toFixed(4)+' m'" />
+        <input type="range" id="precipSlider" class="slider" min="0" max="0.01" step="0.0001" value="0.001"
+          oninput="document.getElementById('precipDisplay').textContent = (+this.value).toFixed(4)+' m'" />
         <div class="slider-marks"><span>0 m</span><span>0.005 m</span><span>0.01 m</span></div>
       </div>
 
@@ -159,12 +188,12 @@
         <div class="num-group">
           <label class="num-label">Temp (K)</label>
           <input type="number" id="tempNum" class="num-input" min="250" max="330" step="0.1" value="289"
-                 oninput="syncSlider('temp', this.value)" />
+            oninput="syncSlider('temp', this.value)" />
         </div>
         <div class="num-group">
           <label class="num-label">Precip (m)</label>
           <input type="number" id="precipNum" class="num-input" min="0" max="0.01" step="0.0001" value="0.001"
-                 oninput="syncSlider('precip', this.value)" />
+            oninput="syncSlider('precip', this.value)" />
         </div>
       </div>
 
@@ -177,11 +206,10 @@
         <div class="result-inner">
           <div class="result-prob-ring">
             <svg viewBox="0 0 80 80" class="ring-svg">
-              <circle cx="40" cy="40" r="32" fill="none" stroke="#1e2a3a" stroke-width="8"/>
+              <circle cx="40" cy="40" r="32" fill="none" stroke="#1e2a3a" stroke-width="8" />
               <circle id="ringFill" cx="40" cy="40" r="32" fill="none" stroke="#00e676" stroke-width="8"
-                      stroke-dasharray="201" stroke-dashoffset="201" stroke-linecap="round"
-                      transform="rotate(-90 40 40)"
-                      style="transition: stroke-dashoffset 1s ease, stroke 0.5s ease;" />
+                stroke-dasharray="201" stroke-dashoffset="201" stroke-linecap="round" transform="rotate(-90 40 40)"
+                style="transition: stroke-dashoffset 1s ease, stroke 0.5s ease;" />
             </svg>
             <div class="ring-label" id="manualProbLabel">0%</div>
           </div>
@@ -194,6 +222,46 @@
 
       <div class="loader" id="manualLoader"></div>
       <div class="error-msg" id="manualError"></div>
+    </section>
+
+    <!-- ── INDIA HEATMAP CARD ── -->
+    <section class="card heatmap-card" id="heatmapSection">
+      <div class="card-header">
+        <h2 class="card-title"><span class="icon">🗺️</span> India Risk Heatmap</h2>
+        <div style="display:flex;gap:.6rem;align-items:center;">
+          <div class="map-legend">
+            <span class="leg-dot" style="background:#00e676"></span>Safe
+            <span class="leg-dot" style="background:#ffc107;margin-left:.6rem"></span>Watch
+            <span class="leg-dot" style="background:#ff1744;margin-left:.6rem"></span>Danger
+          </div>
+          <button class="btn-sm" id="btnHeatmap" onclick="loadHeatmap()">⚡ Run Analysis</button>
+        </div>
+      </div>
+      <p class="card-subtitle">Live GFS risk predictions across 18 major Indian cities</p>
+
+      <div class="heatmap-layout">
+        <!-- Map -->
+        <div id="indiaMap" class="india-map"></div>
+
+        <!-- City Rankings Sidebar -->
+        <div class="heatmap-sidebar">
+          <div class="sidebar-title">📊 City Risk Rankings</div>
+          <div class="city-list" id="cityList">
+            <div class="city-placeholder">Click "Run Analysis" to load regional predictions</div>
+          </div>
+          <div class="heatmap-stats" id="heatmapStats" style="display:none">
+            <div class="hstat" id="hstatDanger"><span class="hstat-num">0</span><span class="hstat-lbl">🔴 Danger</span>
+            </div>
+            <div class="hstat" id="hstatWatch"><span class="hstat-num">0</span><span class="hstat-lbl">🟡 Watch</span>
+            </div>
+            <div class="hstat" id="hstatSafe"><span class="hstat-num">0</span><span class="hstat-lbl">🟢 Safe</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="loader" id="heatmapLoader"></div>
+      <div class="error-msg" id="heatmapError"></div>
     </section>
 
     <!-- ── HISTORY CHART ── -->
@@ -212,7 +280,11 @@
     <section class="card table-card">
       <div class="card-header">
         <h2 class="card-title"><span class="icon">📋</span> Recent Records</h2>
-        <span class="record-count" id="recordCount">— records</span>
+        <div style="display:flex;align-items:center;gap:.7rem;">
+          <span class="record-count" id="recordCount">— records</span>
+          <button class="btn-clear" id="btnClear" onclick="clearHistory()" title="Clear all prediction history">🗑️
+            Clear</button>
+        </div>
       </div>
       <div class="table-wrapper">
         <table class="data-table" id="historyTable">
@@ -226,7 +298,9 @@
             </tr>
           </thead>
           <tbody id="tableBody">
-            <tr><td colspan="5" class="empty-row">Loading history…</td></tr>
+            <tr>
+              <td colspan="5" class="empty-row">Loading history…</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -241,19 +315,20 @@
         <div class="arch-block cnn-block">
           <div class="arch-icon">📸</div>
           <div class="arch-title">CNN Branch</div>
-          <div class="arch-body">MobileNetV2 backbone<br/>224×224 satellite image<br/>Pre-trained ImageNet weights</div>
+          <div class="arch-body">MobileNetV2 backbone<br />224×224 satellite image<br />Pre-trained ImageNet weights
+          </div>
         </div>
         <div class="arch-arrow">+</div>
         <div class="arch-block fnn-block">
           <div class="arch-icon">📈</div>
           <div class="arch-title">FNN Branch</div>
-          <div class="arch-body">ERA5 / GFS tabular data<br/>2m Temperature (K)<br/>Total Precipitation (m)</div>
+          <div class="arch-body">ERA5 / GFS tabular data<br />2m Temperature (K)<br />Total Precipitation (m)</div>
         </div>
         <div class="arch-arrow">→</div>
         <div class="arch-block out-block">
           <div class="arch-icon">⚡</div>
           <div class="arch-title">Output</div>
-          <div class="arch-body">Binary classification<br/>Threshold: 0.5<br/>Sigmoid activation</div>
+          <div class="arch-body">Binary classification<br />Threshold: 0.5<br />Sigmoid activation</div>
         </div>
       </div>
       <div class="info-stats">
@@ -271,9 +346,13 @@
 
   <!-- Footer -->
   <footer class="footer">
-    <p>CloudBurst<strong>AI</strong> · Hybrid CNN+FNN · ERA5 × GFS × MOSDAC · FastAPI backend on <code>localhost:8000</code></p>
+    <p>CloudBurst<strong>AI</strong> · Hybrid CNN+FNN · ERA5 × GFS × MOSDAC · FastAPI backend on
+      <code>localhost:8000</code>
+    </p>
   </footer>
 
   <script src="app.js"></script>
+  <script src="heatmap.js"></script>
 </body>
+
 </html>
