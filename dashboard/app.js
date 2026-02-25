@@ -333,12 +333,22 @@ async function loadHistory() {
 function renderChart(records) {
   const ctx = document.getElementById('historyChart').getContext('2d');
 
-  const labels = records.map(r => r.timestamp ? r.timestamp.slice(0, 16) : '');
-  const probs = records.map(r => r.risk_probability ? (r.risk_probability * 100) : 0);
+  // ── Limit to last 20 records for a clean view ──
+  const slice = [...records].slice(-20);
+  const labels = slice.map(r => r.timestamp ? r.timestamp.slice(11, 16) : ''); // show HH:MM only
+  const probs = slice.map(r => r.risk_probability != null ? (r.risk_probability * 100) : 0);
+
+  // Adaptive point size: hide dots when crowded, show only on hover
+  const pointR = slice.length > 10 ? 0 : 4;
+  const pointHoverR = 7;
+  const ptColors = probs.map(p => p >= 50 ? '#ff1744' : '#00e676');
 
   if (historyChart) {
     historyChart.data.labels = labels;
     historyChart.data.datasets[0].data = probs;
+    historyChart.data.datasets[0].pointRadius = probs.map(() => pointR);
+    historyChart.data.datasets[0].pointBackgroundColor = ptColors;
+    historyChart.data.datasets[0].pointBorderColor = ptColors;
     historyChart.update('active');
     return;
   }

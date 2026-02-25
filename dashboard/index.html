@@ -351,8 +351,15 @@
     </p>
   </footer>
 
-  <script src="app.js"></script>
-  <script src="heatmap.js"></script>
+  <script>
+    // Force-bust browser cache on every load
+    const _ts = Date.now();
+    ['app.js','heatmap.js'].forEach(s => {
+      const el = document.createElement('script');
+      el.src = s + '?v=' + _ts;
+      document.currentScript.parentNode.appendChild(el);
+    });
+  </script>
 </body>
 
 </html>
