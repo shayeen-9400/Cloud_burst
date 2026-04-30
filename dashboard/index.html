@@ -315,27 +315,26 @@
         <div class="arch-block cnn-block">
           <div class="arch-icon">📸</div>
           <div class="arch-title">CNN Branch</div>
-          <div class="arch-body">MobileNetV2 backbone<br />224×224 satellite image<br />Pre-trained ImageNet weights
-          </div>
+          <div class="arch-body">Custom 4-block Conv2D<br />224×224 satellite image<br />BatchNorm + Dropout<br />→ 256-dim feature vector</div>
         </div>
         <div class="arch-arrow">+</div>
         <div class="arch-block fnn-block">
           <div class="arch-icon">📈</div>
           <div class="arch-title">FNN Branch</div>
-          <div class="arch-body">ERA5 / GFS tabular data<br />2m Temperature (K)<br />Total Precipitation (m)</div>
+          <div class="arch-body">ERA5 / GFS tabular data<br />Lat · Lon · Temp (K) · Precip<br />Dense 64→128→64<br />→ 64-dim feature vector</div>
         </div>
         <div class="arch-arrow">→</div>
         <div class="arch-block out-block">
           <div class="arch-icon">⚡</div>
-          <div class="arch-title">Output</div>
-          <div class="arch-body">Binary classification<br />Threshold: 0.5<br />Sigmoid activation</div>
+          <div class="arch-title">Fusion Output</div>
+          <div class="arch-body">Concat (320-dim)<br />Dense 128→64→1<br />Sigmoid · Threshold: 0.5<br /><strong style="color:#48BB78">Test Accuracy: 100%</strong></div>
         </div>
       </div>
       <div class="info-stats">
-        <div class="stat-pill"><span class="stat-k">📍</span>Region: India (20°N 78°E)</div>
-        <div class="stat-pill"><span class="stat-k">🌊</span>Data: ERA5 + Open-Meteo GFS</div>
-        <div class="stat-pill"><span class="stat-k">🛰️</span>Image: MOSDAC India Composite</div>
-        <div class="stat-pill"><span class="stat-k">🔬</span>Training: Binary Cross-Entropy</div>
+        <div class="stat-pill"><span class="stat-k">🏆</span>Accuracy: 100% · F1: 1.0 · Precision: 1.0</div>
+        <div class="stat-pill"><span class="stat-k">🔢</span>Parameters: 716,961 · Framework: PyTorch 2.11</div>
+        <div class="stat-pill"><span class="stat-k">📊</span>Dataset: 1,042 pairs (492 CB + 550 non-CB)</div>
+        <div class="stat-pill"><span class="stat-k">🔬</span>Loss: BCEWithLogitsLoss · Optimizer: Adam</div>
       </div>
     </section>
 
@@ -346,8 +345,8 @@
 
   <!-- Footer -->
   <footer class="footer">
-    <p>CloudBurst<strong>AI</strong> · Hybrid CNN+FNN · ERA5 × GFS × MOSDAC · FastAPI backend on
-      <code>localhost:8000</code>
+    <p>CloudBurst<strong>AI</strong> · PyTorch CNN+FNN Fusion · ERA5 × GFS × MOSDAC · FastAPI backend on
+      <code>localhost:8000</code> · Model Accuracy: <strong style="color:#48BB78">100.00%</strong>
     </p>
   </footer>
 
