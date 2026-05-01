@@ -164,6 +164,77 @@ function setResultBadge(risk) {
 }
 
 /* ──────────────────────────────────────────
+   AI EXPLANATION
+────────────────────────────────────────── */
+let _lastExplainParams = null;
+
+async function fetchExplanation(prob, tempK, precipM, city, state) {
+  _lastExplainParams = { prob, tempK, precipM, city, state };
+
+  const section     = document.getElementById('explainSection');
+  const loader      = document.getElementById('explainLoader');
+  const textEl      = document.getElementById('explainText');
+  const sourceBadge = document.getElementById('explainSource');
+  const footer      = document.getElementById('explainFooter');
+  const chip        = document.getElementById('explainChip');
+
+  section.style.display = 'block';
+  loader.style.display  = 'flex';
+  textEl.textContent    = '';
+  footer.style.display  = 'none';
+
+  try {
+    const r = await fetch(`${API}/explain`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        probability:   prob,
+        temp_kelvin:   tempK   || 289.0,
+        precip_meters: precipM || 0.0,
+        city:  city  || null,
+        state: state || null,
+      })
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+
+    const src = data.source || 'rule_based';
+    const srcLabels = { gemini: '✨ Gemini AI', openai: '🤖 ChatGPT', rule_based: '📋 Rule-based' };
+    sourceBadge.textContent = srcLabels[src] || src;
+    sourceBadge.className   = `source-badge src-${src}`;
+
+    loader.style.display = 'none';
+    typewriterEffect(textEl, data.explanation || '—', 18);
+
+    footer.style.display = 'block';
+    const riskLabel = prob >= 0.66 ? '🔴 HIGH RISK' : prob >= 0.33 ? '🟡 WATCH' : '🟢 SAFE';
+    chip.innerHTML = `<span>${riskLabel}</span><span>${(prob*100).toFixed(1)}% probability</span><span>${new Date().toLocaleTimeString()}</span>`;
+
+  } catch (e) {
+    loader.style.display = 'none';
+    textEl.textContent = 'Could not load AI explanation. Check server connection.';
+    console.warn('Explain failed:', e.message);
+  }
+}
+
+function typewriterEffect(el, text, speed = 18) {
+  el.textContent = '';
+  let i = 0;
+  const timer = setInterval(() => {
+    el.textContent += text[i];
+    i++;
+    if (i >= text.length) clearInterval(timer);
+  }, speed);
+}
+
+function refreshExplanation() {
+  if (_lastExplainParams) {
+    const { prob, tempK, precipM, city, state } = _lastExplainParams;
+    fetchExplanation(prob, tempK, precipM, city, state);
+  }
+}
+
+/* ──────────────────────────────────────────
    LIVE PREDICTION
 ────────────────────────────────────────── */
 async function runLivePrediction() {
@@ -196,6 +267,9 @@ async function runLivePrediction() {
 
     // Refresh history
     loadHistory();
+
+    // Auto-trigger AI explanation
+    fetchExplanation(prob, data.temp_2m_kelvin, data.precip_meters, null, null);
   } catch (e) {
     setError('liveError', `⚠️ ${e.message === 'Failed to fetch' ? 'Cannot reach server — is it running?' : e.message}`);
     toast('Live prediction failed', 'error');
@@ -295,6 +369,9 @@ async function runManualPrediction() {
 
     toast(`Manual: ${(prob * 100).toFixed(1)}% risk`, prob >= 0.5 ? 'error' : 'success');
     loadHistory();
+
+    // Auto-trigger AI explanation
+    fetchExplanation(prob, temp, precip, null, null);
   } catch (e) {
     setError('manualError', `⚠️ ${e.message === 'Failed to fetch' ? 'Cannot reach server — is it running?' : e.message}`);
     toast('Manual prediction failed', 'error');

@@ -224,6 +224,32 @@
       <div class="error-msg" id="manualError"></div>
     </section>
 
+    <!-- ── AI EXPLANATION CARD (full-width) ── -->
+    <section class="card explain-card" id="explainSection" style="display:none;">
+      <div class="card-header">
+        <h2 class="card-title"><span class="icon">🤖</span> AI Weather Explanation</h2>
+        <div class="explain-meta">
+          <span class="source-badge" id="explainSource">rule_based</span>
+          <button class="btn-refresh" id="btnExplain" onclick="refreshExplanation()">
+            <span class="btn-icon">🔄</span> Refresh
+          </button>
+        </div>
+      </div>
+      <p class="card-subtitle">Natural-language analysis of current atmospheric conditions and cloudburst risk</p>
+
+      <div class="explain-body" id="explainBody">
+        <div class="explain-loader" id="explainLoader" style="display:none;">
+          <div class="explain-dots"><span></span><span></span><span></span></div>
+          <span>Generating explanation…</span>
+        </div>
+        <p class="explain-text" id="explainText"></p>
+      </div>
+
+      <div class="explain-footer" id="explainFooter" style="display:none;">
+        <div class="explain-chip" id="explainChip"></div>
+      </div>
+    </section>
+
     <!-- ── INDIA HEATMAP CARD ── -->
     <section class="card heatmap-card" id="heatmapSection">
       <div class="card-header">
